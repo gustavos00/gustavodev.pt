@@ -180,6 +180,7 @@ function rewriteRequest(url, pathname, cookies = []) {
 export default async function middleware(request) {
   const url = new URL(request.url);
   const isPortalHost = PROTECTED_HOSTS.has(url.hostname);
+  const isVida = url.pathname === '/vida' || url.pathname.startsWith('/vida/');
   const isPortalPath = ['/eu', '/vida'].some(
     (prefix) => url.pathname === prefix || url.pathname.startsWith(`${prefix}/`),
   );
@@ -190,7 +191,7 @@ export default async function middleware(request) {
 
   const signedIn = await checkSession(request);
 
-  if (signedIn && isGuest(signedIn.user) && !(url.pathname === '/vida' || url.pathname.startsWith('/vida/'))) {
+  if (signedIn && isGuest(signedIn.user) && !isVida) {
     return new Response(null, {
       status: 302,
       headers: buildHeaders({ Location: new URL('/vida', url).toString() }, signedIn.cookies),
@@ -204,7 +205,8 @@ export default async function middleware(request) {
     return twin ? rewriteRequest(url, twin, sessionCookies) : continueRequest(sessionCookies);
   }
 
-  const signIn = new URL('https://eu.gustavodev.pt/entrar');
+  // Vida has its own sign-in page, in its own colours.
+  const signIn = new URL(isVida ? '/vida/entrar' : '/entrar', 'https://eu.gustavodev.pt');
   signIn.searchParams.set('next', isPortalHost ? url.pathname : url.pathname.replace(/^\/eu(?=\/|$)/, '') || '/');
 
   return Response.redirect(signIn, 302);

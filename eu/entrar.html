@@ -12,28 +12,230 @@
   <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/style.css">
   <link rel="stylesheet" href="/assets/eu.css">
+  <style>
+    /* Colours: the portal (/entrar) is dark and uses its own palette; Vida (/vida/entrar) uses the
+       tokens of vida/src/constants/theme.ts, light or dark. */
+    :root {
+      --bg: #121212; --card: #1b1b1a; --field: #121212; --line: #2f2f2c; --field-line: #76746f;
+      --text: #ebe9e4; --text2: #a8a6a0; --brand: #ebe9e4; --on-brand: #121212; --ring: rgba(235, 233, 228, 0.28);
+      --danger: #e88a7d; --danger-bg: rgba(232, 138, 125, 0.12); --warn: #e6bd7a; --warn-bg: rgba(230, 189, 122, 0.12);
+      --ok: #8fd3a4; --shadow: 0 0 0 transparent;
+      --sans: "IBM Plex Sans", -apple-system, "Helvetica Neue", Arial, sans-serif;
+      --display: "Source Serif 4", Georgia, "Times New Roman", serif;
+      color-scheme: dark;
+    }
+    html.is-vida {
+      --bg: #E8D8BC; --card: #FFFBF4; --field: #F6ECDB; --line: rgba(58, 40, 20, 0.12); --field-line: rgba(58, 40, 20, 0.22);
+      --text: #2B1F14; --text2: #59483A; --brand: #74431C; --on-brand: #FFFBF4; --ring: rgba(116, 67, 28, 0.22);
+      --danger: #B3261E; --danger-bg: #FBE0DD; --warn: #7E3B08; --warn-bg: #FBE8CF; --ok: #0B6045;
+      --shadow: 0 8px 20px rgba(58, 40, 20, 0.08);
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, sans-serif;
+      --display: ui-serif, "New York", Georgia, serif;
+      color-scheme: light;
+    }
+    html.is-vida[data-theme="dark"] {
+      --bg: #463729; --card: #574637; --field: #3A2D21; --line: rgba(255, 240, 215, 0.14); --field-line: rgba(255, 240, 215, 0.3);
+      --text: #FBF4E8; --text2: #E6D7C1; --brand: #F2CF97; --on-brand: #2B1F14; --ring: rgba(242, 207, 151, 0.28);
+      --danger: #FFB0A6; --danger-bg: #5A2F31; --warn: #FFC994; --warn-bg: #54402A; --ok: #8CEBB8;
+      --shadow: 0 0 0 transparent; color-scheme: dark;
+    }
+    @media (prefers-color-scheme: dark) {
+      html.is-vida:not([data-theme="light"]) {
+        --bg: #463729; --card: #574637; --field: #3A2D21; --line: rgba(255, 240, 215, 0.14); --field-line: rgba(255, 240, 215, 0.3);
+        --text: #FBF4E8; --text2: #E6D7C1; --brand: #F2CF97; --on-brand: #2B1F14; --ring: rgba(242, 207, 151, 0.28);
+        --danger: #FFB0A6; --danger-bg: #5A2F31; --warn: #FFC994; --warn-bg: #54402A; --ok: #8CEBB8;
+        --shadow: 0 0 0 transparent; color-scheme: dark;
+      }
+    }
+
+    html, body { background: var(--bg); color: var(--text); }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; font: 16px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+    [hidden] { display: none !important; }
+    .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    html:not(.is-vida) .v-only, .is-vida .p-only { display: none; }
+    body:not([data-view="choose"]) .tl-choose, body[data-view="choose"] .tl-signin { display: none; }
+
+    .auth { width: 100%; max-width: 420px; margin: auto; padding: max(32px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(56px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 28px; }
+    .brand { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+    .mark { width: 64px; height: 64px; margin-bottom: 14px; border-radius: 20px; display: grid; place-items: center; font: 500 34px/1 var(--display); background: var(--brand); color: var(--on-brand); }
+    html:not(.is-vida) .mark { background: var(--card); color: var(--text); border: 1px solid var(--field-line); font-size: 36px; padding-bottom: 4px; }
+    .brand h1 { margin: 0; font: 700 34px/1.2 var(--sans); letter-spacing: -0.6px; }
+    html:not(.is-vida) .brand h1 { font: 500 32px/1.2 var(--display); letter-spacing: -0.2px; }
+    .tagline { margin: 0; color: var(--text2); font-size: 16px; }
+
+    .card { display: flex; flex-direction: column; gap: 18px; padding: 24px; background: var(--card); border: 1px solid var(--line); border-radius: 22px; box-shadow: var(--shadow); animation: rise 320ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+    html:not(.is-vida) .card { border-radius: 14px; }
+    @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+    .field { display: flex; flex-direction: column; gap: 8px; }
+    .label { font-size: 14px; font-weight: 600; color: var(--text2); }
+    .box { position: relative; display: flex; align-items: center; height: 52px; padding: 0 0 0 16px; gap: 12px; background: var(--field); border: 1.5px solid var(--field-line); border-radius: 16px; color: var(--text2); transition: border-color 120ms, box-shadow 120ms; }
+    html:not(.is-vida) .box { border-radius: 10px; }
+    html.is-vida .box { border-color: var(--line); }
+    .box:focus-within { border-color: var(--brand); box-shadow: 0 0 0 4px var(--ring); color: var(--text); }
+    .box[data-invalid="true"] { border-color: var(--danger); }
+    .box[data-invalid="true"]:focus-within { box-shadow: 0 0 0 4px var(--danger-bg); }
+    .box > svg { flex: none; width: 20px; height: 20px; }
+    .box input { flex: 1; min-width: 0; height: 100%; padding: 0 16px 0 0; border: 0; outline: 0; background: transparent; color: var(--text); font: 17px/1.4 var(--sans); letter-spacing: -0.2px; border-radius: 16px; }
+    .box.has-trailing input { padding-right: 0; }
+    .box input:-webkit-autofill, .box input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 60px var(--field) inset; -webkit-text-fill-color: var(--text); caret-color: var(--text); transition: background-color 9999s; }
+    .eye { flex: none; width: 44px; height: 44px; margin-right: 3px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 12px; background: transparent; color: var(--text2); cursor: pointer; }
+    .eye:hover { color: var(--text); }
+    .eye:focus-visible { outline: 2px solid var(--brand); outline-offset: -2px; }
+    .eye svg { width: 20px; height: 20px; }
+    .eye .i-eye-off, .eye[aria-pressed="true"] .i-eye { display: none; }
+    .eye[aria-pressed="true"] .i-eye-off { display: block; }
+
+    .hint { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--text2); }
+    .tick { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid var(--field-line); display: grid; place-items: center; color: transparent; transition: background 160ms, border-color 160ms, color 160ms; }
+    .tick svg { width: 12px; height: 12px; stroke-width: 3; }
+    .hint[data-met="true"] { color: var(--text); }
+    .hint[data-met="true"] .tick { background: var(--ok); border-color: var(--ok); color: var(--card); }
+
+    .msg { display: flex; align-items: flex-start; gap: 10px; margin: 0; padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.45; color: var(--danger); background: var(--danger-bg); }
+    .msg[data-kind="expired"] { color: var(--warn); background: var(--warn-bg); }
+    .msg:has(.msg-text:empty) { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); }
+    .msg svg { flex: none; width: 18px; height: 18px; margin-top: 1px; }
+    .msg .i-wifi, .msg .i-clock { display: none; }
+    .msg[data-kind="network"] .i-alert, .msg[data-kind="expired"] .i-alert { display: none; }
+    .msg[data-kind="network"] .i-wifi, .msg[data-kind="expired"] .i-clock { display: block; }
+
+    .submit { position: relative; height: 52px; padding: 0 20px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 16px; background: var(--brand); color: var(--on-brand); font: 600 17px/1 var(--sans); letter-spacing: -0.2px; cursor: pointer; transition: transform 120ms, opacity 120ms; }
+    html:not(.is-vida) .submit { border-radius: 10px; font-weight: 500; }
+    .submit:active { transform: scale(0.985); }
+    .submit:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+    .submit svg { width: 20px; height: 20px; }
+    .submit .i-spin, .submit.is-loading .i-arrow { display: none; }
+    .submit.is-loading .i-spin { display: block; animation: spin 800ms linear infinite; }
+    .submit:disabled { cursor: progress; opacity: 0.8; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .foot { margin: 0; text-align: center; font-size: 14px; color: var(--text2); }
+
+    @media (min-width: 900px) {
+      .auth { gap: 36px; padding-bottom: 12vh; }
+      .card { padding: 32px; gap: 20px; }
+    }
+    @media (max-width: 360px) {
+      .card { padding: 20px 16px; }
+      .brand h1 { font-size: 30px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .card { animation: none; }
+      .submit.is-loading .i-spin { animation: none; }
+      .box, .tick, .submit { transition: none; }
+    }
+  </style>
+  <script>
+    if (location.pathname.indexOf('/vida/') === 0) {
+      var root = document.documentElement;
+      var chosen = null;
+
+      root.classList.add('is-vida');
+      document.title = 'Entrar · Vida';
+
+      try {
+        chosen = localStorage.getItem('vida-theme');
+
+        if (chosen === 'light' || chosen === 'dark') {
+          root.dataset.theme = chosen;
+        }
+      } catch (e) {}
+
+      var isDark = chosen ? chosen === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+      document.querySelector('meta[name="theme-color"]').setAttribute('content', isDark ? '#463729' : '#E8D8BC');
+    }
+  </script>
 </head>
 <body>
-  <main class="eu-page">
-    <form class="eu-signin" id="signin" hidden>
-      <h1>eu</h1>
-      <label class="eu-field" for="email">Email
-        <input id="email" type="email" autocomplete="email" autocapitalize="none" required>
-      </label>
-      <label class="eu-field" for="password">Palavra-passe
-        <input id="password" type="password" autocomplete="current-password" required>
-      </label>
-      <button class="eu-button" id="signin-button" type="submit">Entrar</button>
-      <p class="eu-error" id="signin-error" role="alert"></p>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <symbol id="i-mail" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 8.5 8 5 8-5"/></symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="3"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
+      <symbol id="i-eye" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.75"/></symbol>
+      <symbol id="i-eye-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 5.6A9.6 9.6 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16 16 0 0 1-2.6 3.4M6.6 6.7C3.9 8.4 2.5 12 2.5 12s3.5 6.5 9.5 6.5c1.7 0 3.2-.5 4.5-1.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/><path d="m3.5 3.5 17 17"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+      <symbol id="i-spin" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 9 9"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5h.01"/></symbol>
+      <symbol id="i-wifi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5h.01M8.8 16a4.6 4.6 0 0 1 6.4 0M5.6 12.6a9.2 9.2 0 0 1 12.8 0M2.4 9.2a13.8 13.8 0 0 1 19.2 0"/><path d="m3.5 3.5 17 17"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    </defs>
+  </svg>
+
+  <main class="auth">
+    <header class="brand">
+      <span class="mark" aria-hidden="true"><span class="v-only">V</span><span class="p-only">e</span></span>
+      <h1 id="signin-title">eu</h1>
+      <p class="tagline">
+        <span class="tl tl-signin v-only">O teu dia, uma coisa de cada vez.</span>
+        <span class="tl tl-signin p-only">Entra para continuar.</span>
+        <span class="tl tl-choose">Falta só escolher uma palavra-passe.</span>
+      </p>
+    </header>
+
+    <form class="card" id="signin" aria-labelledby="signin-title" novalidate hidden>
+      <div class="field">
+        <label class="label" for="email">Email</label>
+        <div class="box">
+          <svg aria-hidden="true"><use href="#i-mail"/></svg>
+          <input id="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" enterkeyhint="next" required>
+        </div>
+      </div>
+      <div class="field">
+        <label class="label" for="password">Palavra-passe</label>
+        <div class="box has-trailing">
+          <svg aria-hidden="true"><use href="#i-lock"/></svg>
+          <input id="password" type="password" autocomplete="current-password" enterkeyhint="go" required>
+          <button class="eye" type="button" aria-label="Mostrar palavra-passe" aria-pressed="false" data-target="password">
+            <svg class="i-eye" aria-hidden="true"><use href="#i-eye"/></svg>
+            <svg class="i-eye-off" aria-hidden="true"><use href="#i-eye-off"/></svg>
+          </button>
+        </div>
+      </div>
+      <p class="msg" id="signin-msg" data-kind="auth">
+        <svg class="i-alert" aria-hidden="true"><use href="#i-alert"/></svg>
+        <svg class="i-wifi" aria-hidden="true"><use href="#i-wifi"/></svg>
+        <svg class="i-clock" aria-hidden="true"><use href="#i-clock"/></svg>
+        <span class="msg-text" id="signin-error" role="alert"></span>
+      </p>
+      <button class="submit" id="signin-button" type="submit">
+        <span class="submit-label">Entrar</span>
+        <svg class="i-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+        <svg class="i-spin" aria-hidden="true"><use href="#i-spin"/></svg>
+      </button>
     </form>
-    <form class="eu-signin" id="choose" hidden>
-      <h1>Bem-vinda</h1>
-      <label class="eu-field" for="new-password">Escolhe uma palavra-passe
-        <input id="new-password" type="password" autocomplete="new-password" minlength="8" required>
-      </label>
-      <button class="eu-button" id="choose-button" type="submit">Guardar e entrar</button>
-      <p class="eu-error" id="choose-error" role="alert"></p>
+
+    <form class="card" id="choose" aria-label="Escolher palavra-passe" novalidate hidden>
+      <div class="field">
+        <label class="label" for="new-password">Palavra-passe</label>
+        <div class="box has-trailing">
+          <svg aria-hidden="true"><use href="#i-lock"/></svg>
+          <input id="new-password" type="password" autocomplete="new-password" minlength="8" aria-describedby="pw-hint" enterkeyhint="go" required>
+          <button class="eye" type="button" aria-label="Mostrar palavra-passe" aria-pressed="false" data-target="new-password">
+            <svg class="i-eye" aria-hidden="true"><use href="#i-eye"/></svg>
+            <svg class="i-eye-off" aria-hidden="true"><use href="#i-eye-off"/></svg>
+          </button>
+        </div>
+        <p class="hint" id="pw-hint" data-met="false">
+          <span class="tick" aria-hidden="true"><svg><use href="#i-check"/></svg></span>
+          <span>Pelo menos 8 caracteres</span>
+          <span class="sr-only" id="pw-hint-state" aria-live="polite">(por cumprir)</span>
+        </p>
+      </div>
+      <p class="msg" id="choose-msg" data-kind="auth">
+        <svg class="i-alert" aria-hidden="true"><use href="#i-alert"/></svg>
+        <svg class="i-wifi" aria-hidden="true"><use href="#i-wifi"/></svg>
+        <span class="msg-text" id="choose-error" role="alert"></span>
+      </p>
+      <button class="submit" id="choose-button" type="submit">
+        <span class="submit-label">Guardar e entrar</span>
+        <svg class="i-arrow" aria-hidden="true"><use href="#i-arrow"/></svg>
+        <svg class="i-spin" aria-hidden="true"><use href="#i-spin"/></svg>
+      </button>
     </form>
+
+    <p class="foot v-only">A Vida é só por convite.</p>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -41,8 +243,121 @@
   <script>
     (async function () {
       var form = document.getElementById('signin');
+      var choose = document.getElementById('choose');
+
+      if (document.documentElement.classList.contains('is-vida')) {
+        document.getElementById('signin-title').textContent = 'Vida';
+      }
+
       var errorText = document.getElementById('signin-error');
       var button = document.getElementById('signin-button');
+      var emailInput = document.getElementById('email');
+      var passwordInput = document.getElementById('password');
+      var newPasswordInput = document.getElementById('new-password');
+      var chooseError = document.getElementById('choose-error');
+      var chooseButton = document.getElementById('choose-button');
+      var canFocusSafely = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+      // Phones scroll the page to a focused field and the keyboard would hide the header, so only
+      // a pointer device gets the field focused on arrival.
+      function focusOnDesktop(input) {
+        if (canFocusSafely) {
+          input.focus();
+        }
+      }
+
+      // Exactly one form is ever visible.
+      function showForm(which) {
+        form.hidden = which !== 'signin';
+        choose.hidden = which !== 'choose';
+        document.body.dataset.view = which;
+      }
+
+      function setLoading(target, isLoading) {
+        target.disabled = isLoading;
+        target.classList.toggle('is-loading', isLoading);
+        target.setAttribute('aria-busy', String(isLoading));
+        target.querySelector('.submit-label').textContent = isLoading ? target.dataset.busy : target.dataset.idle;
+      }
+
+      button.dataset.idle = 'Entrar';
+      button.dataset.busy = 'A entrar…';
+      chooseButton.dataset.idle = 'Guardar e entrar';
+      chooseButton.dataset.busy = 'A guardar…';
+
+      // Marks the inputs as invalid and ties the message to them, or clears both.
+      function setFieldState(inputs, messageId, isInvalid) {
+        inputs.forEach(function (input) {
+          input.closest('.box').dataset.invalid = String(isInvalid);
+
+          if (isInvalid) {
+            input.setAttribute('aria-invalid', 'true');
+            input.setAttribute('aria-describedby', [input.dataset.hint, messageId].filter(Boolean).join(' '));
+          } else {
+            input.removeAttribute('aria-invalid');
+
+            if (input.dataset.hint) {
+              input.setAttribute('aria-describedby', input.dataset.hint);
+            } else {
+              input.removeAttribute('aria-describedby');
+            }
+          }
+        });
+      }
+
+      newPasswordInput.dataset.hint = 'pw-hint';
+
+      function showMessage(target, message, kind, inputs, messageId) {
+        target.textContent = message;
+        target.parentElement.dataset.kind = kind;
+        setFieldState(inputs, messageId, kind !== 'expired');
+      }
+
+      function clearMessage(target, inputs, messageId) {
+        target.textContent = '';
+        setFieldState(inputs, messageId, false);
+      }
+
+      var signinInputs = [emailInput, passwordInput];
+      var chooseInputs = [newPasswordInput];
+
+      // The sign-in is told apart from a dead connection: wrong credentials are a 400 answer from
+      // Supabase, a retryable fetch error or no answer at all is the network.
+      function readFailure(error) {
+        var message = String((error && error.message) || '');
+
+        if (!navigator.onLine || (error && (error.name === 'AuthRetryableFetchError' || error.status === 0)) || /failed to fetch|network|load failed/i.test(message)) {
+          return 'network';
+        }
+
+        if (error && error.status === 429) {
+          return 'limit';
+        }
+
+        if (error && error.status >= 500) {
+          return 'server';
+        }
+
+        return 'credentials';
+      }
+
+      var failureText = {
+        network: 'Sem ligação. Verifica a internet e tenta outra vez.',
+        limit: 'Demasiadas tentativas. Espera um pouco e tenta de novo.',
+        server: 'Algo falhou do nosso lado. Tenta daqui a pouco.',
+        credentials: 'Email ou palavra-passe errados.',
+      };
+
+      document.querySelectorAll('.eye').forEach(function (eye) {
+        eye.addEventListener('click', function () {
+          var input = document.getElementById(eye.dataset.target);
+          var isShown = eye.getAttribute('aria-pressed') !== 'true';
+
+          eye.setAttribute('aria-pressed', String(isShown));
+          input.type = isShown ? 'text' : 'password';
+          input.focus();
+        });
+      });
 
       function goNext() {
         var next = new URLSearchParams(location.search).get('next');
@@ -69,31 +384,63 @@
           .catch(function (error) {
             return { error: error };
           });
-        var choose = document.getElementById('choose');
-        var chooseError = document.getElementById('choose-error');
-        var chooseButton = document.getElementById('choose-button');
 
         if (linked.error) {
-          form.hidden = false;
-          errorText.textContent = 'Este link já não é válido. Pede um novo.';
+          showForm('signin');
+          showMessage(errorText, 'Este link já não é válido. Pede um novo.', 'expired', signinInputs, 'signin-error');
           return;
         }
 
-        choose.hidden = false;
-        document.getElementById('new-password').focus();
+        var hint = document.getElementById('pw-hint');
+        var hintState = document.getElementById('pw-hint-state');
+
+        showForm('choose');
+        focusOnDesktop(newPasswordInput);
+
+        newPasswordInput.addEventListener('input', function () {
+          var isMet = newPasswordInput.value.length >= 8;
+
+          if (hint.dataset.met !== String(isMet)) {
+            hint.dataset.met = String(isMet);
+            hintState.textContent = isMet ? '(cumprido)' : '(por cumprir)';
+          }
+
+          if (isMet && chooseError.textContent) {
+            clearMessage(chooseError, chooseInputs, 'choose-error');
+          }
+        });
+
         choose.addEventListener('submit', async function (event) {
           event.preventDefault();
-          chooseButton.disabled = true;
-          chooseError.textContent = '';
 
-          var updated = await window.euClient.auth.updateUser({
-            password: document.getElementById('new-password').value,
-          });
+          if (chooseButton.disabled) {
+            return;
+          }
 
-          chooseButton.disabled = false;
+          if (newPasswordInput.value.length < 8) {
+            showMessage(chooseError, 'Usa pelo menos 8 caracteres.', 'auth', chooseInputs, 'choose-error');
+            newPasswordInput.focus();
+            return;
+          }
+
+          setLoading(chooseButton, true);
+          clearMessage(chooseError, chooseInputs, 'choose-error');
+
+          var updated = await window.euClient.auth
+            .updateUser({ password: newPasswordInput.value })
+            .catch(function (error) {
+              return { error: error };
+            });
 
           if (updated.error) {
-            chooseError.textContent = 'Não deu para guardar. Usa pelo menos 8 caracteres.';
+            setLoading(chooseButton, false);
+
+            if (readFailure(updated.error) === 'network') {
+              showMessage(chooseError, failureText.network, 'network', chooseInputs, 'choose-error');
+            } else {
+              showMessage(chooseError, 'Não deu para guardar. Tenta outra palavra-passe.', 'auth', chooseInputs, 'choose-error');
+            }
+
             return;
           }
 
@@ -119,27 +466,52 @@
         await window.euClient.auth.signOut({ scope: 'local' });
       }
 
-      form.hidden = false;
-      document.getElementById('email').focus();
+      showForm('signin');
+      focusOnDesktop(emailInput);
+
+      signinInputs.forEach(function (input) {
+        input.addEventListener('input', function () {
+          if (errorText.textContent) {
+            clearMessage(errorText, signinInputs, 'signin-error');
+          }
+        });
+      });
 
       form.addEventListener('submit', async function (event) {
         event.preventDefault();
-        button.disabled = true;
-        errorText.textContent = '';
 
-        var response = await window.euClient.auth.signInWithPassword({
-          email: document.getElementById('email').value.trim(),
-          password: document.getElementById('password').value,
-        });
-
-        button.disabled = false;
-
-        if (response.error) {
-          errorText.textContent = 'Email ou palavra-passe errados.';
+        if (button.disabled) {
           return;
         }
 
-        document.getElementById('password').value = '';
+        if (!emailInput.value.trim() || !passwordInput.value) {
+          showMessage(errorText, 'Preenche o email e a palavra-passe.', 'auth', signinInputs, 'signin-error');
+          (emailInput.value.trim() ? passwordInput : emailInput).focus();
+          return;
+        }
+
+        setLoading(button, true);
+        clearMessage(errorText, signinInputs, 'signin-error');
+
+        var response = await window.euClient.auth
+          .signInWithPassword({
+            email: emailInput.value.trim(),
+            password: passwordInput.value,
+          })
+          .catch(function (error) {
+            return { error: error };
+          });
+
+        if (response.error) {
+          setLoading(button, false);
+
+          var failure = readFailure(response.error);
+
+          showMessage(errorText, failureText[failure], failure === 'network' ? 'network' : 'auth', failure === 'credentials' ? signinInputs : [], 'signin-error');
+          return;
+        }
+
+        passwordInput.value = '';
         goNext();
       });
     })();
