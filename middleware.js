@@ -2,6 +2,8 @@
 // signed-in Vida session, checked here before any page is served, and refreshed here when its hour-long
 // access token has expired. Only the sign-in page and the quotes report (no personal data) are open.
 // The session is the one assets/eu-auth.js keeps in the gd-auth.* cookies on .gustavodev.pt.
+// A guest (a Vida user whose app_metadata.role is 'guest', which only the service role can set) shares a
+// list in Vida and nothing else: anywhere outside /vida sends them to /vida.
 
 const SUPABASE_URL = 'https://fdmhaiwrechavluumeym.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_TC_D6gGODob7Tp7Ea-zWXg_Rwh7HJX1';
@@ -60,16 +62,21 @@ function readSession(request) {
   }
 }
 
-async function isAccessTokenValid(token) {
+/** The user the access token belongs to, or null when the token is missing or no longer valid. */
+async function fetchTokenUser(token) {
   if (typeof token !== 'string') {
-    return false;
+    return null;
   }
 
   const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
     headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
   });
 
-  return response.ok;
+  return response.ok ? response.json() : null;
+}
+
+function isGuest(user) {
+  return user?.app_metadata?.role === 'guest';
 }
 
 async function refreshSession(refreshToken) {
@@ -121,8 +128,8 @@ function buildSessionCookies(session, oldCount) {
 }
 
 /**
- * The signed-in session's cookies to send back: [] when the access token is still good, the
- * refreshed session's when it had expired, or null when there is no session to keep. Access
+ * The signed-in user and the session cookies to send back: [] when the access token is still good,
+ * the refreshed session's when it had expired; null when there is no session to keep. Access
  * tokens last an hour and only an open page refreshes them, so without the refresh here anyone
  * who came back after an hour away was sent to the sign-in page.
  */
@@ -133,8 +140,10 @@ async function checkSession(request) {
     return null;
   }
 
-  if (await isAccessTokenValid(session.access_token)) {
-    return [];
+  const user = await fetchTokenUser(session.access_token);
+
+  if (user) {
+    return { user, cookies: [] };
   }
 
   const refreshed = await refreshSession(session.refresh_token);
@@ -145,7 +154,7 @@ async function checkSession(request) {
 
   const cookies = readCookies(request.headers.get('cookie'));
 
-  return buildSessionCookies(refreshed, Number(cookies.get('gd-auth.n')) || 0);
+  return { user: refreshed.user, cookies: buildSessionCookies(refreshed, Number(cookies.get('gd-auth.n')) || 0) };
 }
 
 function buildHeaders(entries, cookies) {
@@ -179,9 +188,17 @@ export default async function middleware(request) {
     return continueRequest();
   }
 
-  const sessionCookies = await checkSession(request);
+  const signedIn = await checkSession(request);
 
-  if (sessionCookies) {
+  if (signedIn && isGuest(signedIn.user) && !(url.pathname === '/vida' || url.pathname.startsWith('/vida/'))) {
+    return new Response(null, {
+      status: 302,
+      headers: buildHeaders({ Location: new URL('/vida', url).toString() }, signedIn.cookies),
+    });
+  }
+
+  if (signedIn) {
+    const sessionCookies = signedIn.cookies;
     const twin = isPortalHost ? PRIVATE_TWINS.get(url.pathname) : undefined;
 
     return twin ? rewriteRequest(url, twin, sessionCookies) : continueRequest(sessionCookies);
