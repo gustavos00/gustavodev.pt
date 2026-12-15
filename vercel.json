@@ -53,6 +53,10 @@
       "destination": "https://toque-two.vercel.app/api/:path*"
     },
     {
+      "source": "/vida/entrar",
+      "destination": "/eu/entrar"
+    },
+    {
       "source": "/vida/:path*",
       "destination": "/vida/index"
     },

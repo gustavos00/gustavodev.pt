@@ -26,6 +26,14 @@
       <button class="eu-button" id="signin-button" type="submit">Entrar</button>
       <p class="eu-error" id="signin-error" role="alert"></p>
     </form>
+    <form class="eu-signin" id="choose" hidden>
+      <h1>Bem-vinda</h1>
+      <label class="eu-field" for="new-password">Escolhe uma palavra-passe
+        <input id="new-password" type="password" autocomplete="new-password" minlength="8" required>
+      </label>
+      <button class="eu-button" id="choose-button" type="submit">Guardar e entrar</button>
+      <p class="eu-error" id="choose-error" role="alert"></p>
+    </form>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -38,8 +46,56 @@
 
       function goNext() {
         var next = new URLSearchParams(location.search).get('next');
-        var safe = next && next.charAt(0) === '/' && next.charAt(1) !== '/' && next !== '/entrar' ? next : '/';
+        // Vida's own sign-in (/vida/entrar, where its invite links land) goes on to Vida.
+        var fallback = location.pathname.indexOf('/vida/') === 0 ? '/vida' : '/';
+        var safe = next && next.charAt(0) === '/' && next.charAt(1) !== '/' && next !== '/entrar' && next !== '/vida/entrar' ? next : fallback;
         location.replace(safe);
+      }
+
+      // An invite (or password reset) link lands here with the session in the URL's fragment: the
+      // visitor is signed in with it and asked for a password before going on.
+      var fragment = new URLSearchParams(location.hash.slice(1));
+      var linkType = fragment.get('type');
+
+      if (fragment.get('access_token') && (linkType === 'invite' || linkType === 'recovery')) {
+        history.replaceState(null, '', location.pathname + location.search);
+
+        var linked = await window.euClient.auth.setSession({
+          access_token: fragment.get('access_token'),
+          refresh_token: fragment.get('refresh_token') || '',
+        });
+        var choose = document.getElementById('choose');
+        var chooseError = document.getElementById('choose-error');
+        var chooseButton = document.getElementById('choose-button');
+
+        if (linked.error) {
+          form.hidden = false;
+          errorText.textContent = 'Este link já não é válido. Pede um novo.';
+          return;
+        }
+
+        choose.hidden = false;
+        document.getElementById('new-password').focus();
+        choose.addEventListener('submit', async function (event) {
+          event.preventDefault();
+          chooseButton.disabled = true;
+          chooseError.textContent = '';
+
+          var updated = await window.euClient.auth.updateUser({
+            password: document.getElementById('new-password').value,
+          });
+
+          chooseButton.disabled = false;
+
+          if (updated.error) {
+            chooseError.textContent = 'Não deu para guardar. Usa pelo menos 8 caracteres.';
+            return;
+          }
+
+          goNext();
+        });
+
+        return;
       }
 
       // An expired token is refreshed here, so a returning visitor goes straight back. A session the
