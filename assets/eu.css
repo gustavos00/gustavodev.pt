@@ -55,6 +55,11 @@
 }
 
 /* Sign-in */
+/* `display` below would otherwise beat the hidden attribute, showing both forms at once. */
+.eu-signin[hidden] {
+  display: none;
+}
+
 .eu-signin {
   max-width: 380px;
   margin: 12vh auto 0;

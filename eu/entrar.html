@@ -60,10 +60,15 @@
       if (fragment.get('access_token') && (linkType === 'invite' || linkType === 'recovery')) {
         history.replaceState(null, '', location.pathname + location.search);
 
-        var linked = await window.euClient.auth.setSession({
-          access_token: fragment.get('access_token'),
-          refresh_token: fragment.get('refresh_token') || '',
-        });
+        // A malformed token makes setSession throw rather than return an error.
+        var linked = await window.euClient.auth
+          .setSession({
+            access_token: fragment.get('access_token'),
+            refresh_token: fragment.get('refresh_token') || '',
+          })
+          .catch(function (error) {
+            return { error: error };
+          });
         var choose = document.getElementById('choose');
         var chooseError = document.getElementById('choose-error');
         var chooseButton = document.getElementById('choose-button');
