@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Radar de invasões · Gustavo Santos</title>
+  <meta name="description" content="Violações de dados e invasões recentes, juntas a partir de fontes de confiança: registos verificados, reguladores, comunicados das próprias empresas e imprensa especializada.">
+  <meta property="og:title" content="Radar de invasões">
+  <meta property="og:description" content="Violações de dados e invasões recentes, juntas a partir de fontes de confiança.">
+  <meta property="og:url" content="https://gustavodev.pt/radar">
+  <meta name="theme-color" content="#121212">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css">
+  <style>
+    .page { max-width: 1120px; }
+    .intro { padding: 72px 0 48px; }
+    .intro p { max-width: 760px; }
+    .intro b { color: var(--ink); font-weight: 500; }
+    .block { padding: 40px 0; border-bottom: 1px solid var(--rule); }
+    .label { font: 500 13px/1.6 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); margin: 0 0 16px; }
+    .note { font: 14px/1.5 var(--sans); color: var(--faint); margin: 0 0 16px; max-width: 760px; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; }
+    .kpi { border: 1px solid var(--rule); padding: 20px; min-width: 0; }
+    .kpi h3 { font: 500 14px/1.4 var(--sans); color: var(--soft); margin: 0 0 8px; }
+    .kpi .num { font-size: 40px; line-height: 1.1; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .kpi p { font: 14px/1.5 var(--sans); color: var(--faint); margin: 8px 0 0; }
+    .up { color: #e08a6b; }
+    .down { color: #7fb894; }
+    .legend { display: flex; flex-wrap: wrap; gap: 18px; list-style: none; padding: 0; margin: 0 0 12px; font: 14px/1.5 var(--sans); color: var(--soft); }
+    .sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; }
+    .chart { position: relative; min-height: 260px; }
+    .chart svg { display: block; }
+    .chart text { fill: var(--faint); font: 12px var(--sans); }
+    .chart .total { fill: var(--ink); }
+    .tip { position: absolute; pointer-events: none; background: var(--code); border: 1px solid var(--rule); padding: 10px 12px; font: 13px/1.5 var(--sans); white-space: nowrap; }
+    .tip strong { display: block; font-weight: 500; margin-bottom: 4px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; margin-bottom: 16px; }
+    .controls label { display: grid; gap: 4px; font: 13px/1.4 var(--sans); color: var(--faint); min-width: 0; }
+    .controls select, .controls input { font: 15px/1.4 var(--sans); color: var(--ink); background: var(--code); border: 1px solid var(--rule); padding: 8px 10px; border-radius: 0; max-width: 100%; }
+    .controls input { width: 260px; }
+    .controls button { font: 14px/1.4 var(--sans); color: var(--soft); background: none; border: 1px solid var(--rule); padding: 9px 12px; cursor: pointer; }
+    .controls button:hover { color: var(--ink); }
+    .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 16px; }
+    .tab { font: 15px/1.4 var(--sans); color: var(--soft); background: none; border: 1px solid transparent; padding: 8px 12px; cursor: pointer; }
+    .tab[aria-selected="true"] { color: var(--ink); border-color: var(--rule); background: var(--code); }
+    .tab:focus-visible, .controls :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    .scroll { overflow-x: auto; border: 1px solid var(--rule); }
+    .data { font: 14px/1.5 var(--sans); }
+    .data th { text-align: left; font-weight: 500; color: var(--faint); white-space: nowrap; padding: 10px 12px; border-bottom: 1px solid var(--rule); }
+    .data td, .data td:first-child, .data tr:first-child td { padding: 10px 12px; font: 14px/1.5 var(--sans); white-space: normal; }
+    .data tr:last-child td { border-bottom: 0; }
+    .data .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .data .nw, .data td.nw:first-child { white-space: nowrap; }
+    .data .sub { display: block; color: var(--faint); }
+    .notes li + li { margin-top: 8px; }
+    .notes { font: 15px/1.6 var(--sans); color: var(--soft); max-width: 820px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="masthead">
+      <a class="name" href="/">gustavodev.pt</a>
+      <nav>
+        <a href="/#projects">Projects</a>
+        <a href="#notas">Fontes e método</a>
+      </nav>
+    </header>
+
+    <section class="intro">
+      <h1>Radar de invasões</h1>
+      <p id="frase">A carregar os dados…</p>
+    </section>
+
+    <section class="block">
+      <h2 class="label">Filtrar</h2>
+      <div class="controls">
+        <label>Setor<select id="f-setor"><option value="">Todos os setores</option></select></label>
+        <label>País<select id="f-pais"><option value="">Todos os países</option></select></label>
+        <label>Período<select id="f-periodo">
+          <option value="7">Últimos 7 dias</option>
+          <option value="30" selected>Últimos 30 dias</option>
+          <option value="90">Últimos 90 dias</option>
+          <option value="180">Últimos 6 meses</option>
+          <option value="365">Últimos 12 meses</option>
+        </select></label>
+        <label>Procurar<input id="f-q" type="search" placeholder="Empresa, produto ou palavra"></label>
+        <button id="f-limpar" type="button">Limpar filtros</button>
+      </div>
+      <p class="note">O setor e o país filtram os ataques confirmados, as violações de dados e as notificações a reguladores. O período e a procura aplicam-se a todas as tabelas. O gráfico mostra sempre os últimos 12 meses.</p>
+      <div class="kpis">
+        <div class="kpi"><h3>Violações de dados</h3><div class="num" id="k-violacoes">—</div><p><span class="periodo">—</span> · <span id="k-variacao">—</span> face ao período anterior</p></div>
+        <div class="kpi"><h3>Contas expostas</h3><div class="num" id="k-contas">—</div><p><span class="periodo">—</span> · soma das violações confirmadas</p></div>
+        <div class="kpi"><h3>Notificações a reguladores</h3><div class="num" id="k-notificacoes">—</div><p><span class="periodo">—</span> · Califórnia e Washington, que publica com atraso</p></div>
+        <div class="kpi"><h3>Falhas a ser exploradas</h3><div class="num" id="k-falhas">—</div><p><span class="periodo">—</span> · uso confirmado em ransomware: <span id="k-ransomware">—</span></p></div>
+      </div>
+    </section>
+
+    <section class="block">
+      <h2 class="label">Registos por mês e por fonte, últimos 12 meses</h2>
+      <p class="note">Conta registos, não incidentes únicos: a mesma invasão pode aparecer em mais de uma fonte.</p>
+      <ul class="legend">
+        <li><span class="sw" style="background:#e0b25a"></span>Have I Been Pwned</li>
+        <li><span class="sw" style="background:#6fa8a0"></span>Regulador da Califórnia</li>
+        <li><span class="sw" style="background:#9a8fc7"></span>Regulador de Washington</li>
+      </ul>
+      <div class="chart" id="grafico"></div>
+    </section>
+
+    <section class="block">
+      <div class="tabs" role="tablist" aria-label="Secções">
+        <button class="tab" role="tab" type="button" data-tab="confirmados" aria-selected="true">Ataques confirmados</button>
+        <button class="tab" role="tab" type="button" data-tab="violacoes" aria-selected="false">Violações de dados</button>
+        <button class="tab" role="tab" type="button" data-tab="notificacoes" aria-selected="false">Notificações a reguladores</button>
+        <button class="tab" role="tab" type="button" data-tab="falhas" aria-selected="false">Falhas exploradas</button>
+        <button class="tab" role="tab" type="button" data-tab="noticias" aria-selected="false">Notícias</button>
+        <button class="tab" role="tab" type="button" data-tab="fontes" aria-selected="false">Fontes</button>
+      </div>
+      <p class="note" id="legenda">—</p>
+      <div class="scroll">
+        <table class="data">
+          <thead><tr id="cabecalho"></tr></thead>
+          <tbody id="linhas"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="block" id="notas">
+      <h2 class="label">Fontes e método</h2>
+      <ul class="notes">
+        <li>Um ataque confirmado é um incidente que a própria organização reconheceu publicamente, mesmo sem fuga de dados provada. Esta lista é mantida à mão, com ligação às notícias que citam o comunicado.</li>
+        <li>Os dados são uma cópia recolhida em <span id="recolhido">—</span>. A página só muda quando a recolha é repetida.</li>
+        <li>Uma violação confirmada é uma fuga de dados registada pelo <a href="https://haveibeenpwned.com/" rel="noopener noreferrer">Have I Been Pwned</a> (dados sob licença CC BY 4.0), com ligação ao comunicado da própria empresa quando existe. Uma notificação é a carta que a organização entregou ao regulador. Uma falha explorada é um defeito num produto que a CISA confirma estar a ser usado em ataques, mesmo sem vítima nomeada.</li>
+        <li>Setor: nas notificações de Washington vem do próprio regulador. Nas restantes é deduzido por palavras-chave do nome ou da descrição do registo, por isso pode falhar; o que não encaixa fica como «Sem classificação».</li>
+        <li>País: nas violações é deduzido da descrição ou do domínio do registo. Nas notificações de Washington, que indicam o estado norte-americano da organização, é Estados Unidos. A Califórnia não indica onde fica a organização, por isso essas ficam «Sem classificação».</li>
+        <li>Os dois reguladores cobrem só residentes dos respetivos estados norte-americanos. A CNPD e os outros reguladores europeus não foram incluídos por não terem um registo aberto que se possa ler automaticamente.</li>
+        <li>Ficaram de fora: os comunicados 8-K da SEC (o serviço só aceita clientes identificados), o portal de violações de dados de saúde dos EUA e o regulador do Maine (sem leitura automática), e os alertas do CNCS (o feed não respondeu na data da recolha).</li>
+        <li>As listas publicadas pelos próprios grupos criminosos não são usadas: não são uma fonte de confiança.</li>
+      </ul>
+    </section>
+
+    <footer class="colophon">Radar de invasões · <a href="/">gustavodev.pt</a></footer>
+  </div>
+
+  <script>
+    const LIMITE = 200;
+    const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+    const SERIES = [
+      {campo: 'violacoes', nome: 'Have I Been Pwned', cor: '#e0b25a'},
+      {campo: 'california', nome: 'Regulador da Califórnia', cor: '#6fa8a0'},
+      {campo: 'washington', nome: 'Regulador de Washington', cor: '#9a8fc7'},
+    ];
+    const SVG = 'http://www.w3.org/2000/svg';
+    const formatInt = new Intl.NumberFormat('pt-PT', {useGrouping: 'always'}).format;
+    const formatDec = new Intl.NumberFormat('pt-PT', {minimumFractionDigits: 1, maximumFractionDigits: 1}).format;
+    const PERIODOS = {7: 'Últimos 7 dias', 30: 'Últimos 30 dias', 90: 'Últimos 90 dias', 180: 'Últimos 6 meses', 365: 'Últimos 12 meses'};
+    const estado = {setor: '', pais: '', q: '', periodo: 30, tab: 'confirmados', dados: null};
+
+    const TABELAS = {
+      confirmados: {
+        filtravel: true,
+        data: 'data',
+        legenda: 'Ataques que a própria organização confirmou publicamente, com o que se sabe até agora e as fontes.',
+        colunas: [
+          {titulo: 'Organização', draw: (td, r) => writeText(td, r.organizacao)},
+          {titulo: 'Setor', draw: (td, r) => writeText(td, r.setor)},
+          {titulo: 'País', cls: 'nw', draw: (td, r) => writeText(td, r.pais)},
+          {titulo: 'Confirmado em', cls: 'nw', draw: (td, r) => writeText(td, formatDate(r.data))},
+          {titulo: 'O que se sabe', draw: (td, r) => writeText(td, r.resumo)},
+          {titulo: 'Fontes', draw: (td, r) => appendLinks(td, r.fontes)},
+        ],
+      },
+      violacoes: {
+        filtravel: true,
+        data: 'data_registo',
+        legenda: 'Violações de dados registadas pelo Have I Been Pwned, com a ligação ao comunicado da própria empresa quando existe.',
+        colunas: [
+          {titulo: 'Empresa', draw: (td, r) => { td.textContent = r.empresa; appendSub(td, r.dominio); }},
+          {titulo: 'Setor', draw: (td, r) => writeText(td, r.setor)},
+          {titulo: 'País', cls: 'nw', draw: (td, r) => writeText(td, r.pais)},
+          {titulo: 'Incidente', cls: 'nw', draw: (td, r) => writeText(td, formatDate(r.data_incidente))},
+          {titulo: 'Registada', cls: 'nw', draw: (td, r) => writeText(td, formatDate(r.data_registo))},
+          {titulo: 'Contas', cls: 'r', draw: (td, r) => writeText(td, formatInt(r.contas))},
+          {titulo: 'Dados expostos', draw: (td, r) => writeText(td, r.dados)},
+          {titulo: 'Comunicado da empresa', cls: 'nw', draw: (td, r) => appendLink(td, r.comunicado, 'Ler comunicado')},
+          {titulo: 'Ficha', cls: 'nw', draw: (td, r) => appendLink(td, r.ficha, 'Ver ficha')},
+        ],
+      },
+      notificacoes: {
+        filtravel: true,
+        data: 'data_notificacao',
+        legenda: 'O que as próprias organizações comunicaram aos procuradores-gerais da Califórnia e de Washington. Só Washington publica o número de residentes afetados e a causa.',
+        colunas: [
+          {titulo: 'Organização', draw: (td, r) => writeText(td, r.organizacao)},
+          {titulo: 'Setor', draw: (td, r) => writeText(td, r.setor)},
+          {titulo: 'País', cls: 'nw', draw: (td, r) => writeText(td, r.pais)},
+          {titulo: 'Regulador', cls: 'nw', draw: (td, r) => writeText(td, r.regulador)},
+          {titulo: 'Incidente', cls: 'nw', draw: (td, r) => writeText(td, formatDate(r.data_incidente))},
+          {titulo: 'Notificação', cls: 'nw', draw: (td, r) => writeText(td, formatDate(r.data_notificacao))},
+          {titulo: 'Residentes afetados', cls: 'r', draw: (td, r) => writeText(td, typeof r.afetados === 'number' ? formatInt(r.afetados) : null)},
+          {titulo: 'Causa', draw: (td, r) => writeText(td, r.causa)},
+        ],
+      },
+      falhas: {
+        data: 'data_registo',
+        legenda: 'Aplicações e produtos com falhas que a CISA confirmou estarem a ser usadas em ataques reais, pela data em que entraram no catálogo.',
+        colunas: [
+          {titulo: 'Identificador', cls: 'nw', draw: (td, r) => appendLink(td, r.ficha, r.id)},
+          {titulo: 'Fornecedor', draw: (td, r) => writeText(td, r.fornecedor)},
+          {titulo: 'Produto', draw: (td, r) => writeText(td, r.produto)},
+          {titulo: 'Falha', draw: (td, r) => writeText(td, r.falha)},
+          {titulo: 'Registada', cls: 'nw', draw: (td, r) => writeText(td, formatDate(r.data_registo))},
+          {titulo: 'Usada em ransomware', cls: 'nw', draw: (td, r) => writeText(td, r.ransomware)},
+        ],
+      },
+      noticias: {
+        data: 'data',
+        legenda: 'Os títulos mais recentes de cinco publicações especializadas em segurança, com ligação ao artigo original.',
+        colunas: [
+          {titulo: 'Data', cls: 'nw', draw: (td, r) => writeText(td, formatDate(r.data))},
+          {titulo: 'Título', draw: (td, r) => appendLink(td, r.link, r.titulo)},
+          {titulo: 'Publicação', cls: 'nw', draw: (td, r) => writeText(td, r.fonte)},
+        ],
+      },
+      fontes: {
+        legenda: 'Cada fonte, o tipo de entidade que a publica e quanto contribui para esta página.',
+        colunas: [
+          {titulo: 'Fonte', draw: (td, r) => (r.url ? appendLink(td, r.url, r.fonte) : writeText(td, r.fonte))},
+          {titulo: 'Tipo', cls: 'nw', draw: (td, r) => writeText(td, r.tipo)},
+          {titulo: 'Registos', cls: 'r', draw: (td, r) => writeText(td, formatInt(r.registos))},
+          {titulo: 'Mais recente', cls: 'nw', draw: (td, r) => writeText(td, formatDate(r.mais_recente))},
+        ],
+      },
+    };
+
+    function formatShort(n) {
+      if (n >= 1e9) { return `${formatDec(n / 1e9)} mil M`; }
+      if (n >= 1e6) { return `${formatDec(n / 1e6)} M`; }
+      if (n >= 1e4) { return `${formatInt(Math.round(n / 1e3))} mil`; }
+
+      return formatInt(n);
+    }
+
+    function formatDate(iso) {
+      if (typeof iso !== 'string' || iso.length < 10) { return null; }
+
+      return `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+    }
+
+    function formatSigned(n) {
+      if (n > 0) { return `+${formatInt(n)}`; }
+      if (n < 0) { return `−${formatInt(-n)}`; }
+
+      return '0';
+    }
+
+    function shiftDays(iso, days) {
+      const d = new Date(`${iso}T00:00:00Z`);
+      d.setUTCDate(d.getUTCDate() - days);
+
+      return d.toISOString().slice(0, 10);
+    }
+
+    function writeText(td, value) {
+      td.textContent = value === null || value === undefined || value === '' ? '—' : String(value);
+    }
+
+    function appendSub(td, text) {
+      if (!text) { return; }
+      const sub = document.createElement('span');
+      sub.className = 'sub';
+      sub.textContent = text;
+      td.appendChild(sub);
+    }
+
+    function appendLink(td, url, text) {
+      if (typeof url !== 'string' || !url.startsWith('https://')) {
+        td.textContent = url ? text : '—';
+
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = text;
+      td.appendChild(a);
+    }
+
+    function appendLinks(td, fontes) {
+      for (const fonte of fontes || []) {
+        const line = document.createElement('div');
+        appendLink(line, fonte.url, fonte.nome);
+        td.appendChild(line);
+      }
+    }
+
+    function getCutoff(days) {
+      return shiftDays(estado.dados.recolhido.slice(0, 10), days);
+    }
+
+    function filterByPeriod(rows, campo) {
+      if (!campo) { return rows; }
+      const de = getCutoff(estado.periodo);
+
+      return rows.filter((r) => typeof r[campo] === 'string' && r[campo] > de);
+    }
+
+    function getMaxDate(rows, campo) {
+      return rows.reduce((max, r) => (r[campo] > max ? r[campo] : max), '');
+    }
+
+    function filterBySetorPais(rows) {
+      return rows.filter((r) => (!estado.setor || r.setor === estado.setor) && (!estado.pais || r.pais === estado.pais));
+    }
+
+    function filterBySearch(rows) {
+      if (!estado.q) { return rows; }
+
+      return rows.filter((r) => Object.keys(r).some((k) => k !== 'id' && r[k] !== null && String(r[k]).toLowerCase().includes(estado.q)));
+    }
+
+    function fillSelect(select, campo) {
+      const counts = new Map();
+      for (const r of [...estado.dados.confirmados, ...estado.dados.violacoes, ...estado.dados.notificacoes]) {
+        counts.set(r[campo], (counts.get(r[campo]) || 0) + 1);
+      }
+      const names = [...counts.keys()].sort((a, b) => {
+        if (a === 'Sem classificação') { return 1; }
+        if (b === 'Sem classificação') { return -1; }
+
+        return a.localeCompare(b, 'pt');
+      });
+      for (const name of names) {
+        select.appendChild(new Option(`${name} (${formatInt(counts.get(name))})`, name));
+      }
+    }
+
+    function drawSummary(violacoes, notificacoes) {
+      const d = estado.dados;
+      const ate = d.recolhido.slice(0, 10);
+      const de = getCutoff(estado.periodo);
+      const antes = getCutoff(estado.periodo * 2);
+      const comparavel = estado.periodo <= 180;
+      const recentes = violacoes.filter((r) => r.data_registo > de && r.data_registo <= ate);
+      const anteriores = violacoes.filter((r) => r.data_registo > antes && r.data_registo <= de);
+      const contas = recentes.reduce((sum, r) => sum + r.contas, 0);
+      const maior = [...recentes].sort((a, b) => b.contas - a.contas)[0];
+      const notificadas = notificacoes.filter((r) => r.data_notificacao > de && r.data_notificacao <= ate).length;
+      const falhas = d.falhas.filter((r) => r.data_registo > de && r.data_registo <= ate);
+      const variacao = recentes.length - anteriores.length;
+
+      document.getElementById('k-violacoes').textContent = formatInt(recentes.length);
+      document.getElementById('k-contas').textContent = formatShort(contas);
+      document.getElementById('k-notificacoes').textContent = formatInt(notificadas);
+      document.getElementById('k-falhas').textContent = formatInt(falhas.length);
+      document.getElementById('k-ransomware').textContent = formatInt(falhas.filter((r) => r.ransomware === 'Sim').length);
+      const delta = document.getElementById('k-variacao');
+      delta.textContent = comparavel ? formatSigned(variacao) : 'sem comparação';
+      delta.className = !comparavel || variacao === 0 ? '' : variacao > 0 ? 'up' : 'down';
+      for (const el of document.querySelectorAll('.periodo')) {
+        el.textContent = PERIODOS[estado.periodo];
+      }
+
+      const frase = document.getElementById('frase');
+      const parts = [`${PERIODOS[estado.periodo].replace('Últimos', 'Nos últimos')}, até ${formatDate(ate)}, o Have I Been Pwned registou `, bold(formatInt(recentes.length)), ' violações de dados, com ', bold(formatShort(contas)), ' contas expostas.'];
+      if (maior) {
+        parts.push(' A maior foi a de ', bold(maior.empresa), `, com ${formatShort(maior.contas)} contas.`);
+      }
+      parts.push(' No mesmo período, ', bold(formatInt(notificadas)), ' organizações notificaram os reguladores da Califórnia e de Washington.');
+      if (estado.setor || estado.pais) {
+        parts.push(` Filtro ativo: ${[estado.setor, estado.pais].filter(Boolean).join(', ')}.`);
+      }
+      frase.replaceChildren(...parts);
+    }
+
+    function bold(text) {
+      const b = document.createElement('b');
+      b.textContent = text;
+
+      return b;
+    }
+
+    function buildMonths(violacoes, notificacoes) {
+      const d = estado.dados;
+      const ate = [getMaxDate(d.violacoes, 'data_registo'), getMaxDate(d.notificacoes, 'data_notificacao')].sort().pop();
+      const ano = Number(ate.slice(0, 4));
+      const mes = Number(ate.slice(5, 7));
+      const meses = [];
+      for (let i = 11; i >= 0; i -= 1) {
+        meses.push({mes: new Date(Date.UTC(ano, mes - 1 - i, 1)).toISOString().slice(0, 7), violacoes: 0, california: 0, washington: 0});
+      }
+      const byMes = new Map(meses.map((m) => [m.mes, m]));
+      for (const r of violacoes) {
+        const m = byMes.get(r.data_registo.slice(0, 7));
+        if (m) { m.violacoes += 1; }
+      }
+      for (const r of notificacoes) {
+        const m = byMes.get(r.data_notificacao.slice(0, 7));
+        if (m) { m[r.regulador === 'Washington' ? 'washington' : 'california'] += 1; }
+      }
+
+      return meses;
+    }
+
+    function createSvg(tag, attrs) {
+      const node = document.createElementNS(SVG, tag);
+      for (const [name, value] of Object.entries(attrs)) {
+        node.setAttribute(name, value);
+      }
+
+      return node;
+    }
+
+    function drawChart(rows) {
+      const el = document.getElementById('grafico');
+      const W = Math.max(el.clientWidth, 260);
+      const H = 260;
+      const m = {top: 22, right: 8, bottom: 28, left: 40};
+      const getTotal = (r) => r.violacoes + r.california + r.washington;
+      const max = Math.max(1, ...rows.map(getTotal));
+      const step = Math.max(1, 10 ** Math.floor(Math.log10(max)) / (max / 10 ** Math.floor(Math.log10(max)) < 2.5 ? 4 : max / 10 ** Math.floor(Math.log10(max)) < 5 ? 2 : 1));
+      const top = Math.ceil(max / step) * step;
+      const band = (W - m.left - m.right) / rows.length;
+      const bar = band * 0.72;
+      const y = (v) => H - m.bottom - (v / top) * (H - m.top - m.bottom);
+      const label = (mes) => `${MESES[Number(mes.slice(5, 7)) - 1]} ${mes.slice(2, 4)}`;
+      const every = band < 44 ? 2 : 1;
+
+      const svg = createSvg('svg', {width: W, height: H, role: 'img', 'aria-label': 'Barras empilhadas com o número de registos por mês, nos últimos 12 meses, por fonte.'});
+      const tip = document.createElement('div');
+      tip.className = 'tip';
+      tip.hidden = true;
+
+      for (let t = 0; t <= top; t += step) {
+        svg.appendChild(createSvg('line', {x1: m.left, x2: W - m.right, y1: y(t), y2: y(t), stroke: '#282826'}));
+        const text = createSvg('text', {x: m.left - 6, y: y(t), dy: '0.32em', 'text-anchor': 'end'});
+        text.textContent = formatInt(t);
+        svg.appendChild(text);
+      }
+
+      rows.forEach((r, i) => {
+        const x = m.left + i * band + (band - bar) / 2;
+        let base = 0;
+        for (const s of SERIES) {
+          const v = r[s.campo];
+          svg.appendChild(createSvg('rect', {x, width: bar, y: y(base + v), height: y(base) - y(base + v), fill: s.cor}));
+          base += v;
+        }
+        if (bar >= 22) {
+          const total = createSvg('text', {class: 'total', x: x + bar / 2, y: y(base) - 5, 'text-anchor': 'middle'});
+          total.textContent = formatInt(base);
+          svg.appendChild(total);
+        }
+        if ((rows.length - 1 - i) % every === 0) {
+          const tick = createSvg('text', {x: x + bar / 2, y: H - 8, 'text-anchor': 'middle'});
+          tick.textContent = label(r.mes);
+          svg.appendChild(tick);
+        }
+        const hit = createSvg('rect', {x: m.left + i * band, width: band, y: m.top, height: H - m.top - m.bottom, fill: 'transparent'});
+        const show = (event) => {
+          const head = document.createElement('strong');
+          head.textContent = `${label(r.mes)} · ${formatInt(getTotal(r))} registos`;
+          tip.replaceChildren(head, ...SERIES.map((s) => {
+            const line = document.createElement('div');
+            line.textContent = `${s.nome}: ${formatInt(r[s.campo])}`;
+
+            return line;
+          }));
+          tip.hidden = false;
+          const box = el.getBoundingClientRect();
+          const left = Math.min(event.clientX - box.left + 12, el.clientWidth - tip.offsetWidth - 4);
+          tip.style.left = `${Math.max(left, 0)}px`;
+          tip.style.top = `${Math.max(event.clientY - box.top - tip.offsetHeight - 8, 0)}px`;
+        };
+        hit.addEventListener('pointerenter', show);
+        hit.addEventListener('pointermove', show);
+        hit.addEventListener('pointerleave', () => { tip.hidden = true; });
+        svg.appendChild(hit);
+      });
+
+      el.replaceChildren(svg, tip);
+    }
+
+    function drawTable() {
+      const tabela = TABELAS[estado.tab];
+      const todas = estado.dados[estado.tab];
+      const rows = filterBySearch(filterByPeriod(tabela.filtravel ? filterBySetorPais(todas) : todas, tabela.data));
+      const linhas = document.getElementById('linhas');
+
+      document.getElementById('cabecalho').replaceChildren(...tabela.colunas.map((col) => {
+        const th = document.createElement('th');
+        th.scope = 'col';
+        th.textContent = col.titulo;
+        if (col.cls === 'r') { th.className = 'r'; }
+
+        return th;
+      }));
+      document.getElementById('legenda').textContent = `${tabela.legenda} A mostrar ${formatInt(Math.min(rows.length, LIMITE))} de ${formatInt(todas.length)} registos.`;
+
+      if (rows.length === 0) {
+        const tr = document.createElement('tr');
+        const td = document.createElement('td');
+        td.colSpan = tabela.colunas.length;
+        td.textContent = 'Nenhum registo corresponde aos filtros.';
+        tr.appendChild(td);
+        linhas.replaceChildren(tr);
+
+        return;
+      }
+
+      linhas.replaceChildren(...rows.slice(0, LIMITE).map((r) => {
+        const tr = document.createElement('tr');
+        for (const col of tabela.colunas) {
+          const td = document.createElement('td');
+          if (col.cls) { td.className = col.cls; }
+          col.draw(td, r);
+          tr.appendChild(td);
+        }
+
+        return tr;
+      }));
+    }
+
+    function drawAll() {
+      const violacoes = filterBySetorPais(estado.dados.violacoes);
+      const notificacoes = filterBySetorPais(estado.dados.notificacoes);
+      drawSummary(violacoes, notificacoes);
+      drawChart(buildMonths(violacoes, notificacoes));
+      drawTable();
+    }
+
+    function openTab(id) {
+      if (!TABELAS[id]) { return; }
+      estado.tab = id;
+      for (const b of document.querySelectorAll('.tab')) {
+        b.setAttribute('aria-selected', b.dataset.tab === id ? 'true' : 'false');
+      }
+      drawTable();
+    }
+
+    async function start() {
+      const setor = document.getElementById('f-setor');
+      const pais = document.getElementById('f-pais');
+      const q = document.getElementById('f-q');
+      const periodo = document.getElementById('f-periodo');
+
+      try {
+        const res = await fetch('/radar/data/radar.json');
+        if (!res.ok) { throw new Error(String(res.status)); }
+        estado.dados = await res.json();
+      } catch {
+        document.getElementById('frase').textContent = 'Não foi possível carregar os dados. Tenta de novo daqui a pouco.';
+
+        return;
+      }
+
+      document.getElementById('recolhido').textContent = formatDate(estado.dados.recolhido);
+      fillSelect(setor, 'setor');
+      fillSelect(pais, 'pais');
+      setor.addEventListener('change', () => { estado.setor = setor.value; drawAll(); });
+      pais.addEventListener('change', () => { estado.pais = pais.value; drawAll(); });
+      periodo.addEventListener('change', () => { estado.periodo = Number(periodo.value); drawAll(); });
+      q.addEventListener('input', () => { estado.q = q.value.trim().toLowerCase(); drawTable(); });
+      document.getElementById('f-limpar').addEventListener('click', () => {
+        setor.value = '';
+        pais.value = '';
+        q.value = '';
+        periodo.value = '30';
+        Object.assign(estado, {setor: '', pais: '', q: '', periodo: 30});
+        drawAll();
+      });
+      for (const b of document.querySelectorAll('.tab')) {
+        b.addEventListener('click', () => openTab(b.dataset.tab));
+      }
+      window.addEventListener('resize', () => drawChart(buildMonths(filterBySetorPais(estado.dados.violacoes), filterBySetorPais(estado.dados.notificacoes))));
+      drawAll();
+    }
+
+    start();
+  </script>
+</body>
+</html>

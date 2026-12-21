@@ -1,0 +1,15 @@
+[
+  {
+    "id": "cgd-2026-12",
+    "organizacao": "Caixa Geral de Depósitos",
+    "setor": "Finanças",
+    "pais": "Portugal",
+    "data": "2026-12-21",
+    "resumo": "O banco confirmou ter sido alvo de um ciberataque e suspendeu o site e a aplicação por precaução. Diz não haver, até agora, indícios de que dados ou contas de clientes tenham sido comprometidos. Os cartões continuam a funcionar.",
+    "fontes": [
+      {"nome": "Jornal de Negócios", "url": "https://www.jornaldenegocios.pt/empresas/banca---financas/detalhe/caixa-geral-de-depositos-alvo-de-ciberataque-banco-suspende-acesso-ao-site-e-a-aplicacao"},
+      {"nome": "Euronews", "url": "https://pt.euronews.com/2026/12/21/caixa-geral-de-depositos-confirma-que-foi-alvo-de-um-ciberataque"},
+      {"nome": "CNN Portugal", "url": "https://cnnportugal.iol.pt/caixa-geral-de-depositos/cgd/caixa-geral-de-depositos-confirma-que-foi-alvo-de-ciberataque-contas-bancarias-nao-foram-comprometidas/20261221/6b29012e0cf22114c912bc54"}
+    ]
+  }
+]
