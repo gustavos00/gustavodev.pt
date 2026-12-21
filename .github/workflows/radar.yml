@@ -41,7 +41,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan radar-data-next
-          git rm -r --cached --quiet .
+          git read-tree --empty
           git add --force radar/data/radar.json
           git commit --quiet -m "Radar data"
           git push --force origin HEAD:radar-data
