@@ -55,6 +55,21 @@
     .data .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .data .nw, .data td.nw:first-child { white-space: nowrap; }
     .data .sub { display: block; color: var(--faint); }
+    .report { margin-top: 24px; }
+    .btn { font: 500 15px/1.4 var(--sans); color: var(--paper); background: var(--ink); border: 1px solid var(--ink); padding: 10px 16px; cursor: pointer; }
+    .btn:hover { background: var(--soft); border-color: var(--soft); }
+    .btn.quiet { color: var(--soft); background: none; border-color: var(--rule); }
+    .btn.quiet:hover { color: var(--ink); }
+    .btn:focus-visible, dialog :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+    dialog { width: min(560px, calc(100vw - 32px)); background: var(--paper); color: var(--ink); border: 1px solid var(--rule); padding: 28px; }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.7); }
+    dialog h2 { font-size: 24px; font-weight: 500; margin: 0 0 8px; }
+    dialog p { font: 14px/1.5 var(--sans); color: var(--soft); margin: 0 0 20px; }
+    dialog form { display: grid; gap: 14px; }
+    dialog label { display: grid; gap: 4px; font: 13px/1.4 var(--sans); color: var(--faint); }
+    dialog input, dialog textarea { font: 15px/1.4 var(--sans); color: var(--ink); background: var(--code); border: 1px solid var(--rule); padding: 8px 10px; border-radius: 0; width: 100%; }
+    dialog textarea { min-height: 96px; resize: vertical; }
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 6px; }
     .notes li + li { margin-top: 8px; }
     .notes { font: 15px/1.6 var(--sans); color: var(--soft); max-width: 820px; }
   </style>
@@ -72,6 +87,7 @@
     <section class="intro">
       <h1>Radar de invasões</h1>
       <p id="frase">A carregar os dados…</p>
+      <div class="report"><button class="btn" id="reportar" type="button">Reportar um ataque</button></div>
     </section>
 
     <section class="block">
@@ -130,7 +146,7 @@
     <section class="block" id="notas">
       <h2 class="label">Fontes e método</h2>
       <ul class="notes">
-        <li>Um ataque confirmado é um incidente que a própria organização reconheceu publicamente, mesmo sem fuga de dados provada. Esta lista é mantida à mão, com ligação às notícias que citam o comunicado.</li>
+        <li>Um ataque confirmado é um incidente que a própria organização reconheceu publicamente, mesmo sem fuga de dados provada. Esta lista é mantida à mão, com ligação às notícias que citam o comunicado; o botão «Reportar um ataque» serve para propor um caso novo, que só entra depois de confirmado numa fonte de confiança.</li>
         <li>Os dados são uma cópia recolhida em <span id="recolhido">—</span>. A página só muda quando a recolha é repetida.</li>
         <li>Uma violação confirmada é uma fuga de dados registada pelo <a href="https://haveibeenpwned.com/" rel="noopener noreferrer">Have I Been Pwned</a> (dados sob licença CC BY 4.0), com ligação ao comunicado da própria empresa quando existe. Uma notificação é a carta que a organização entregou ao regulador. Uma falha explorada é um defeito num produto que a CISA confirma estar a ser usado em ataques, mesmo sem vítima nomeada.</li>
         <li>Setor: nas notificações de Washington vem do próprio regulador. Nas restantes é deduzido por palavras-chave do nome ou da descrição do registo, por isso pode falhar; o que não encaixa fica como «Sem classificação».</li>
@@ -140,6 +156,21 @@
         <li>As listas publicadas pelos próprios grupos criminosos não são usadas: não são uma fonte de confiança.</li>
       </ul>
     </section>
+
+    <dialog id="dialogo" aria-labelledby="dialogo-titulo">
+      <h2 id="dialogo-titulo">Reportar um ataque</h2>
+      <p>Sabes de uma invasão que falta aqui? Só entram casos com uma fonte de confiança: o comunicado da própria organização, um regulador ou imprensa reconhecida. Ao enviar, abre-se o teu programa de email com a mensagem já escrita; nada fica guardado nesta página.</p>
+      <form id="formulario">
+        <label>Organização atacada<input name="organizacao" required maxlength="120" autocomplete="off"></label>
+        <label>Data do ataque ou da confirmação<input name="data" type="date"></label>
+        <label>Ligação para a fonte<input name="fonte" type="url" required pattern="https://.+" placeholder="https://" maxlength="500"></label>
+        <label>O que aconteceu<textarea name="resumo" maxlength="1000"></textarea></label>
+        <div class="actions">
+          <button class="btn quiet" id="cancelar" type="button">Cancelar</button>
+          <button class="btn" type="submit">Enviar por email</button>
+        </div>
+      </form>
+    </dialog>
 
     <footer class="colophon">Radar de invasões · <a href="/">gustavodev.pt</a></footer>
   </div>
@@ -156,6 +187,7 @@
     const formatInt = new Intl.NumberFormat('pt-PT', {useGrouping: 'always'}).format;
     const formatDec = new Intl.NumberFormat('pt-PT', {minimumFractionDigits: 1, maximumFractionDigits: 1}).format;
     const PERIODOS = {7: 'Últimos 7 dias', 30: 'Últimos 30 dias', 90: 'Últimos 90 dias', 180: 'Últimos 6 meses', 365: 'Últimos 12 meses'};
+    const CONTACTO = 'z.gsantos20@gmail.com';
     const estado = {setor: '', pais: '', q: '', periodo: 30, tab: 'confirmados', dados: null};
 
     const TABELAS = {
@@ -541,6 +573,34 @@
       drawTable();
     }
 
+    function buildReportLink(form) {
+      const campos = new FormData(form);
+      const organizacao = String(campos.get('organizacao')).trim();
+      const corpo = [
+        `Organização: ${organizacao}`,
+        `Data: ${campos.get('data') || 'não indicada'}`,
+        `Fonte: ${String(campos.get('fonte')).trim()}`,
+        '',
+        String(campos.get('resumo')).trim(),
+      ].join('\n');
+
+      return `mailto:${CONTACTO}?subject=${encodeURIComponent(`Radar de invasões: ${organizacao}`)}&body=${encodeURIComponent(corpo)}`;
+    }
+
+    function setUpReport() {
+      const dialogo = document.getElementById('dialogo');
+      const form = document.getElementById('formulario');
+
+      document.getElementById('reportar').addEventListener('click', () => dialogo.showModal());
+      document.getElementById('cancelar').addEventListener('click', () => dialogo.close());
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        window.location.href = buildReportLink(form);
+        form.reset();
+        dialogo.close();
+      });
+    }
+
     async function start() {
       const setor = document.getElementById('f-setor');
       const pais = document.getElementById('f-pais');
@@ -579,6 +639,7 @@
       drawAll();
     }
 
+    setUpReport();
     start();
   </script>
 </body>
