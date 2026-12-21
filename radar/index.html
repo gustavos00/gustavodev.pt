@@ -55,6 +55,7 @@
     .data .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
     .data .nw, .data td.nw:first-child { white-space: nowrap; }
     .data .sub { display: block; color: var(--faint); }
+    .intro .stamp { font: 14px/1.5 var(--sans); color: var(--faint); margin-top: 16px; }
     .report { margin-top: 24px; }
     .btn { font: 500 15px/1.4 var(--sans); color: var(--paper); background: var(--ink); border: 1px solid var(--ink); padding: 10px 16px; cursor: pointer; }
     .btn:hover { background: var(--soft); border-color: var(--soft); }
@@ -87,6 +88,7 @@
     <section class="intro">
       <h1>Radar de invasões</h1>
       <p id="frase">A carregar os dados…</p>
+      <p class="stamp" id="atualizado">—</p>
       <div class="report"><button class="btn" id="reportar" type="button">Reportar um ataque</button></div>
     </section>
 
@@ -147,12 +149,13 @@
       <h2 class="label">Fontes e método</h2>
       <ul class="notes">
         <li>Um ataque confirmado é um incidente que a própria organização reconheceu publicamente, mesmo sem fuga de dados provada. Esta lista é mantida à mão, com ligação às notícias que citam o comunicado; o botão «Reportar um ataque» serve para propor um caso novo, que só entra depois de confirmado numa fonte de confiança.</li>
-        <li>Os dados são uma cópia recolhida em <span id="recolhido">—</span>. A página só muda quando a recolha é repetida.</li>
+        <li>Os dados são recolhidos de hora a hora. Uma fonte que falhe numa recolha mantém a última cópia e fica assinalada no separador Fontes.</li>
+        <li>Notícias: dos jornais generalistas só entram títulos que nomeiem um ataque ou uma fuga de dados; da imprensa especializada, dos organismos oficiais e das empresas entra o que fala de incidentes. A escolha é por palavras-chave do título, por isso pode deixar passar ou perder alguns.</li>
         <li>Uma violação confirmada é uma fuga de dados registada pelo <a href="https://haveibeenpwned.com/" rel="noopener noreferrer">Have I Been Pwned</a> (dados sob licença CC BY 4.0), com ligação ao comunicado da própria empresa quando existe. Uma notificação é a carta que a organização entregou ao regulador. Uma falha explorada é um defeito num produto que a CISA confirma estar a ser usado em ataques, mesmo sem vítima nomeada.</li>
         <li>Setor: nas notificações de Washington vem do próprio regulador. Nas restantes é deduzido por palavras-chave do nome ou da descrição do registo, por isso pode falhar; o que não encaixa fica como «Sem classificação».</li>
         <li>País: nas violações é deduzido da descrição ou do domínio do registo. Nas notificações de Washington, que indicam o estado norte-americano da organização, é Estados Unidos. A Califórnia não indica onde fica a organização, por isso essas ficam «Sem classificação».</li>
         <li>Os dois reguladores cobrem só residentes dos respetivos estados norte-americanos. A CNPD e os outros reguladores europeus não foram incluídos por não terem um registo aberto que se possa ler automaticamente.</li>
-        <li>Ficaram de fora: os comunicados 8-K da SEC (o serviço só aceita clientes identificados), o portal de violações de dados de saúde dos EUA e o regulador do Maine (sem leitura automática), e os alertas do CNCS (o feed não respondeu na data da recolha).</li>
+        <li>Ficaram de fora, por recusarem a leitura automática ou não terem um feed que funcione: os comunicados 8-K da SEC, o portal de violações de dados de saúde dos EUA, o regulador do Maine, os avisos e notícias da CISA, o CNCS, a CNPD, a ENISA, o BSI alemão, o ICO britânico, a FTC, a Europol, o centro australiano de cibersegurança, a Renascença, a SIC Notícias, o Expresso (site), o Diário de Notícias, o Jornal de Notícias, a TSF, o Dinheiro Vivo, a Executive Digest, a Marketeer, a Computerworld Portugal, a SC Media, o blogue MSRC da Microsoft, a Sophos e a Mandiant.</li>
         <li>As listas publicadas pelos próprios grupos criminosos não são usadas: não são uma fonte de confiança.</li>
       </ul>
     </section>
@@ -187,6 +190,8 @@
     const formatInt = new Intl.NumberFormat('pt-PT', {useGrouping: 'always'}).format;
     const formatDec = new Intl.NumberFormat('pt-PT', {minimumFractionDigits: 1, maximumFractionDigits: 1}).format;
     const PERIODOS = {7: 'Últimos 7 dias', 30: 'Últimos 30 dias', 90: 'Últimos 90 dias', 180: 'Últimos 6 meses', 365: 'Últimos 12 meses'};
+    const DADOS = ['https://raw.githubusercontent.com/gustavos00/gustavodev.pt/radar-data/radar/data/radar.json', '/radar/data/radar.json'];
+    const ATRASO_MAXIMO = 6 * 60 * 60 * 1000;
     const CONTACTO = 'z.gsantos20@gmail.com';
     const estado = {setor: '', pais: '', q: '', periodo: 30, tab: 'confirmados', dados: null};
 
@@ -249,20 +254,24 @@
       },
       noticias: {
         data: 'data',
-        legenda: 'Os títulos mais recentes de cinco publicações especializadas em segurança, com ligação ao artigo original.',
+        legenda: 'Títulos sobre ataques e fugas de dados, de jornais portugueses e internacionais, imprensa especializada, organismos oficiais e empresas de segurança, com ligação ao artigo original. Guarda os últimos 90 dias.',
         colunas: [
           {titulo: 'Data', cls: 'nw', draw: (td, r) => writeText(td, formatDate(r.data))},
           {titulo: 'Título', draw: (td, r) => appendLink(td, r.link, r.titulo)},
-          {titulo: 'Publicação', cls: 'nw', draw: (td, r) => writeText(td, r.fonte)},
+          {titulo: 'Publicação', draw: (td, r) => writeText(td, r.fonte)},
+          {titulo: 'Tipo', draw: (td, r) => writeText(td, r.tipo)},
+          {titulo: 'País da publicação', cls: 'nw', draw: (td, r) => writeText(td, r.pais)},
         ],
       },
       fontes: {
-        legenda: 'Cada fonte, o tipo de entidade que a publica e quanto contribui para esta página.',
+        legenda: 'Cada fonte lida, o tipo de entidade que a publica, quanto contribui para esta página e se respondeu na última recolha.',
         colunas: [
           {titulo: 'Fonte', draw: (td, r) => (r.url ? appendLink(td, r.url, r.fonte) : writeText(td, r.fonte))},
-          {titulo: 'Tipo', cls: 'nw', draw: (td, r) => writeText(td, r.tipo)},
+          {titulo: 'Tipo', draw: (td, r) => writeText(td, r.tipo)},
+          {titulo: 'País', cls: 'nw', draw: (td, r) => writeText(td, r.pais)},
           {titulo: 'Registos', cls: 'r', draw: (td, r) => writeText(td, formatInt(r.registos))},
           {titulo: 'Mais recente', cls: 'nw', draw: (td, r) => writeText(td, formatDate(r.mais_recente))},
+          {titulo: 'Estado', draw: (td, r) => writeText(td, r.estado)},
         ],
       },
     };
@@ -601,23 +610,45 @@
       });
     }
 
+    // The hourly copy on GitHub comes first; the copy shipped with the site is the fallback.
+    async function loadData() {
+      for (const url of DADOS) {
+        try {
+          const res = await fetch(url, {cache: 'no-store'});
+          if (res.ok) { return await res.json(); }
+        } catch {
+          continue;
+        }
+      }
+
+      return null;
+    }
+
+    function drawStamp() {
+      const quando = new Date(estado.dados.recolhido);
+      const texto = new Intl.DateTimeFormat('pt-PT', {dateStyle: 'long', timeStyle: 'short', timeZone: 'Europe/Lisbon'}).format(quando);
+      const atrasado = Date.now() - quando.getTime() > ATRASO_MAXIMO;
+      const falhadas = estado.dados.fontes.filter((f) => f.estado !== 'Atualizada').length;
+      const partes = [`Atualizado em ${texto} (hora de Lisboa), a partir de ${formatInt(estado.dados.fontes.length)} fontes.`];
+      if (atrasado) { partes.push('A recolha automática está atrasada.'); }
+      if (falhadas > 0) { partes.push(`${formatInt(falhadas)} não responderam na última recolha; estão assinaladas no separador Fontes.`); }
+      document.getElementById('atualizado').textContent = partes.join(' ');
+    }
+
     async function start() {
       const setor = document.getElementById('f-setor');
       const pais = document.getElementById('f-pais');
       const q = document.getElementById('f-q');
       const periodo = document.getElementById('f-periodo');
 
-      try {
-        const res = await fetch('/radar/data/radar.json');
-        if (!res.ok) { throw new Error(String(res.status)); }
-        estado.dados = await res.json();
-      } catch {
+      estado.dados = await loadData();
+      if (!estado.dados) {
         document.getElementById('frase').textContent = 'Não foi possível carregar os dados. Tenta de novo daqui a pouco.';
 
         return;
       }
 
-      document.getElementById('recolhido').textContent = formatDate(estado.dados.recolhido);
+      drawStamp();
       fillSelect(setor, 'setor');
       fillSelect(pais, 'pais');
       setor.addEventListener('change', () => { estado.setor = setor.value; drawAll(); });

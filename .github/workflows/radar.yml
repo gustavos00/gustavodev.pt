@@ -1,0 +1,47 @@
+# Refreshes the Radar's data every hour and publishes it on the radar-data branch, which the page reads
+# straight from GitHub. main gets no commit, so the site is not redeployed for a data refresh.
+name: Radar data
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: radar-data
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # The collector keeps news across runs and falls back to the last copy of a source that fails,
+      # so it starts from the data published by the previous run when there is one.
+      - name: Restore the last published data
+        run: |
+          if git fetch --depth=1 origin radar-data; then
+            git show FETCH_HEAD:radar/data/radar.json > radar/data/radar.json
+          fi
+
+      - name: Collect
+        run: python3 radar/recolha.py radar/data/radar.json
+
+      - name: Publish on radar-data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan radar-data-next
+          git rm -r --cached --quiet .
+          git add --force radar/data/radar.json
+          git commit --quiet -m "Radar data"
+          git push --force origin HEAD:radar-data
