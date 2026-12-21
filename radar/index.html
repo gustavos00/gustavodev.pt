@@ -99,10 +99,10 @@
         <label>País<select id="f-pais"><option value="">Todos os países</option></select></label>
         <label>Período<select id="f-periodo">
           <option value="7">Últimos 7 dias</option>
-          <option value="30" selected>Últimos 30 dias</option>
+          <option value="30">Últimos 30 dias</option>
           <option value="90">Últimos 90 dias</option>
           <option value="180">Últimos 6 meses</option>
-          <option value="365">Últimos 12 meses</option>
+          <option value="365" selected>Últimos 12 meses</option>
         </select></label>
         <label>Procurar<input id="f-q" type="search" placeholder="Empresa, produto ou palavra"></label>
         <button id="f-limpar" type="button">Limpar filtros</button>
@@ -129,8 +129,8 @@
 
     <section class="block">
       <div class="tabs" role="tablist" aria-label="Secções">
-        <button class="tab" role="tab" type="button" data-tab="confirmados" aria-selected="true">Ataques confirmados</button>
-        <button class="tab" role="tab" type="button" data-tab="violacoes" aria-selected="false">Violações de dados</button>
+        <button class="tab" role="tab" type="button" data-tab="violacoes" aria-selected="true">Violações de dados</button>
+        <button class="tab" role="tab" type="button" data-tab="confirmados" aria-selected="false">Ataques confirmados</button>
         <button class="tab" role="tab" type="button" data-tab="notificacoes" aria-selected="false">Notificações a reguladores</button>
         <button class="tab" role="tab" type="button" data-tab="falhas" aria-selected="false">Falhas exploradas</button>
         <button class="tab" role="tab" type="button" data-tab="noticias" aria-selected="false">Notícias</button>
@@ -193,7 +193,7 @@
     const DADOS = ['https://raw.githubusercontent.com/gustavos00/gustavodev.pt/radar-data/radar/data/radar.json', '/radar/data/radar.json'];
     const ATRASO_MAXIMO = 6 * 60 * 60 * 1000;
     const CONTACTO = 'z.gsantos20@gmail.com';
-    const estado = {setor: '', pais: '', q: '', periodo: 30, tab: 'confirmados', dados: null};
+    const estado = {setor: '', pais: '', q: '', periodo: 365, tab: 'violacoes', dados: null};
 
     const TABELAS = {
       confirmados: {
@@ -659,8 +659,8 @@
         setor.value = '';
         pais.value = '';
         q.value = '';
-        periodo.value = '30';
-        Object.assign(estado, {setor: '', pais: '', q: '', periodo: 30});
+        periodo.value = '365';
+        Object.assign(estado, {setor: '', pais: '', q: '', periodo: 365});
         drawAll();
       });
       for (const b of document.querySelectorAll('.tab')) {
